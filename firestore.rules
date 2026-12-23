@@ -1,0 +1,709 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // ---------------------------------------------------------
+    // Shared Primitives
+    // ---------------------------------------------------------
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-\\.]+$');
+    }
+
+    function isValidPairingCode(code) {
+      return code is string && code.size() == 6 && code.matches('^[A-Z0-9]{6}$');
+    }
+
+    function isValidTimestamp(ts) {
+      return ts is timestamp && ts <= request.time;
+    }
+
+    function isFamilyMember(data) {
+      return isSignedIn() && (data.parentUid == request.auth.uid || data.childUid == request.auth.uid);
+    }
+
+    // ---------------------------------------------------------
+    // Entity Validation Blueprints
+    // ---------------------------------------------------------
+    function isValidUserAccount(data) {
+      return data.keys().hasAll(['uid', 'email', 'displayName', 'role', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['uid', 'email', 'displayName', 'role', 'createdAt', 'updatedAt']) &&
+        data.uid is string && data.uid.size() >= 1 && data.uid.size() <= 128 &&
+        data.email is string && data.email.size() <= 200 &&
+        data.displayName is string && data.displayName.size() <= 120 &&
+        data.role in ['UNSET', 'PARENT', 'CHILD'] &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidParentProfile(data) {
+      return data.keys().hasAll([
+          'parentUid', 'name', 'email', 'dailyDeviceLimitMinutes',
+          'defaultResetHour', 'bonusTimeEnabled', 'notificationsEnabled',
+          'timezoneId', 'dataRetentionDays', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'parentUid', 'name', 'email', 'profileImage', 'dailyDeviceLimitMinutes',
+          'defaultResetHour', 'bonusTimeEnabled', 'notificationsEnabled',
+          'timezoneId', 'dataRetentionDays', 'createdAt', 'updatedAt'
+        ]) &&
+        data.parentUid is string && data.parentUid.size() >= 1 && data.parentUid.size() <= 128 &&
+        data.name is string && data.name.size() >= 1 && data.name.size() <= 120 &&
+        data.email is string && data.email.size() <= 200 &&
+        (!('profileImage' in data) || data.profileImage == null || (data.profileImage is string && data.profileImage.size() <= 500)) &&
+        data.dailyDeviceLimitMinutes is int && data.dailyDeviceLimitMinutes >= 0 && data.dailyDeviceLimitMinutes <= 1440 &&
+        data.defaultResetHour is int && data.defaultResetHour >= 0 && data.defaultResetHour <= 23 &&
+        data.bonusTimeEnabled is bool &&
+        data.notificationsEnabled is bool &&
+        data.timezoneId is string && data.timezoneId.size() >= 1 && data.timezoneId.size() <= 80 &&
+        data.dataRetentionDays is int && data.dataRetentionDays >= 7 && data.dataRetentionDays <= 365 &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidPairingSession(data) {
+      return data.keys().hasAll([
+          'code', 'parentUid', 'parentName', 'parentEmail', 'childLabel',
+          'pinSalt', 'pinHash', 'status', 'expiresAtMillis', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'code', 'parentUid', 'parentName', 'parentEmail', 'childLabel',
+          'pinSalt', 'pinHash', 'status', 'expiresAtMillis', 'claimedByChildUid',
+          'claimedDeviceId', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidPairingCode(data.code) &&
+        data.parentUid is string && data.parentUid.size() >= 1 && data.parentUid.size() <= 128 &&
+        data.parentName is string && data.parentName.size() >= 1 && data.parentName.size() <= 120 &&
+        data.parentEmail is string && data.parentEmail.size() <= 200 &&
+        data.childLabel is string && data.childLabel.size() >= 1 && data.childLabel.size() <= 80 &&
+        data.pinSalt is string && data.pinSalt.size() >= 8 && data.pinSalt.size() <= 128 &&
+        data.pinHash is string && data.pinHash.size() >= 16 && data.pinHash.size() <= 128 &&
+        data.status in ['ACTIVE', 'CLAIMED', 'REVOKED'] &&
+        data.expiresAtMillis is int && data.expiresAtMillis > 0 &&
+        (!('claimedByChildUid' in data) || data.claimedByChildUid == null || (data.claimedByChildUid is string && data.claimedByChildUid.size() <= 128)) &&
+        (!('claimedDeviceId' in data) || data.claimedDeviceId == null || isValidId(data.claimedDeviceId)) &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidChildDevice(data) {
+      return data.keys().hasAll([
+          'deviceId', 'childUid', 'parentUid', 'pairingCode', 'childName',
+          'deviceName', 'deviceModel', 'androidVersion', 'appVersion',
+          'enrollmentStatus', 'deviceOwnerMode', 'deviceLocked',
+          'dailyDeviceLimitMinutes', 'weekendDeviceLimitMinutes',
+          'weeklyDeviceLimitMinutes', 'resetHour', 'bonusDeviceMinutesToday',
+          'lastSeenMillis', 'lastSyncMillis', 'todayScreenTimeMillis',
+          'batteryLevel', 'policyVersion', 'accessibilityEnabled',
+          'usageAccessEnabled', 'parentPinSalt', 'parentPinHash',
+          'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'deviceId', 'childUid', 'parentUid', 'pairingCode', 'childName',
+          'deviceName', 'deviceModel', 'androidVersion', 'appVersion', 'fcmToken',
+          'enrollmentStatus', 'deviceOwnerMode', 'deviceLocked',
+          'deviceLockReason', 'deviceUnlockAtMillis',
+          'dailyDeviceLimitMinutes', 'weekendDeviceLimitMinutes',
+          'weeklyDeviceLimitMinutes', 'resetHour', 'bonusDeviceMinutesToday',
+          'lastSeenMillis', 'lastSyncMillis', 'todayScreenTimeMillis',
+          'batteryLevel', 'policyVersion', 'accessibilityEnabled',
+          'usageAccessEnabled', 'parentPinSalt', 'parentPinHash',
+          'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.deviceId) &&
+        data.childUid is string && data.childUid.size() >= 1 && data.childUid.size() <= 128 &&
+        data.parentUid is string && data.parentUid.size() >= 1 && data.parentUid.size() <= 128 &&
+        isValidPairingCode(data.pairingCode) &&
+        data.childName is string && data.childName.size() >= 1 && data.childName.size() <= 80 &&
+        data.deviceName is string && data.deviceName.size() >= 1 && data.deviceName.size() <= 120 &&
+        data.deviceModel is string && data.deviceModel.size() <= 120 &&
+        data.androidVersion is string && data.androidVersion.size() <= 40 &&
+        data.appVersion is string && data.appVersion.size() <= 40 &&
+        (!('fcmToken' in data) || data.fcmToken == null || (data.fcmToken is string && data.fcmToken.size() <= 500)) &&
+        data.enrollmentStatus in ['ACTIVE', 'REVOKED'] &&
+        data.deviceOwnerMode is bool &&
+        data.deviceLocked is bool &&
+        (!('deviceLockReason' in data) || data.deviceLockReason == null || (data.deviceLockReason is string && data.deviceLockReason.size() <= 200)) &&
+        (!('deviceUnlockAtMillis' in data) || data.deviceUnlockAtMillis == null || (data.deviceUnlockAtMillis is int && data.deviceUnlockAtMillis >= 0)) &&
+        data.dailyDeviceLimitMinutes is int && data.dailyDeviceLimitMinutes >= 0 && data.dailyDeviceLimitMinutes <= 1440 &&
+        data.weekendDeviceLimitMinutes is int && data.weekendDeviceLimitMinutes >= 0 && data.weekendDeviceLimitMinutes <= 1440 &&
+        data.weeklyDeviceLimitMinutes is int && data.weeklyDeviceLimitMinutes >= 0 && data.weeklyDeviceLimitMinutes <= 10080 &&
+        data.resetHour is int && data.resetHour >= 0 && data.resetHour <= 23 &&
+        data.bonusDeviceMinutesToday is int && data.bonusDeviceMinutesToday >= 0 && data.bonusDeviceMinutesToday <= 720 &&
+        data.lastSeenMillis is int && data.lastSeenMillis >= 0 &&
+        data.lastSyncMillis is int && data.lastSyncMillis >= 0 &&
+        data.todayScreenTimeMillis is int && data.todayScreenTimeMillis >= 0 &&
+        data.batteryLevel is int && data.batteryLevel >= -1 && data.batteryLevel <= 100 &&
+        data.policyVersion is int && data.policyVersion >= 1 &&
+        data.accessibilityEnabled is bool &&
+        data.usageAccessEnabled is bool &&
+        data.parentPinSalt is string && data.parentPinSalt.size() >= 8 && data.parentPinSalt.size() <= 128 &&
+        data.parentPinHash is string && data.parentPinHash.size() >= 16 && data.parentPinHash.size() <= 128 &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidAppInventory(data) {
+      return data.keys().hasAll([
+          'deviceId', 'parentUid', 'childUid', 'packageName', 'appName',
+          'category', 'installed', 'systemApp', 'protectedApp',
+          'todayUsageMillis', 'weekUsageMillis', 'launchCountToday', 'lastUpdated'
+        ]) &&
+        data.keys().hasOnly([
+          'deviceId', 'parentUid', 'childUid', 'packageName', 'appName',
+          'category', 'installed', 'systemApp', 'protectedApp',
+          'todayUsageMillis', 'weekUsageMillis', 'launchCountToday', 'lastUpdated'
+        ]) &&
+        isValidId(data.deviceId) &&
+        data.parentUid is string && data.parentUid.size() >= 1 && data.parentUid.size() <= 128 &&
+        data.childUid is string && data.childUid.size() >= 1 && data.childUid.size() <= 128 &&
+        data.packageName is string && data.packageName.size() >= 1 && data.packageName.size() <= 180 &&
+        data.appName is string && data.appName.size() >= 1 && data.appName.size() <= 120 &&
+        data.category in ['SOCIAL_MEDIA', 'VIDEO_ENTERTAINMENT', 'GAMES', 'EDUCATION', 'BROWSERS', 'COMMUNICATION', 'PRODUCTIVITY', 'SYSTEM', 'OTHER'] &&
+        data.installed is bool &&
+        data.systemApp is bool &&
+        data.protectedApp is bool &&
+        data.todayUsageMillis is int && data.todayUsageMillis >= 0 &&
+        data.weekUsageMillis is int && data.weekUsageMillis >= 0 &&
+        data.launchCountToday is int && data.launchCountToday >= 0 &&
+        isValidTimestamp(data.lastUpdated);
+    }
+
+    function isValidAppUsageDaily(data) {
+      return data.keys().hasAll([
+          'deviceId', 'parentUid', 'childUid', 'packageName', 'appName',
+          'category', 'date', 'usageMillis', 'launchCount', 'restrictionHits', 'lastUpdated'
+        ]) &&
+        data.keys().hasOnly([
+          'deviceId', 'parentUid', 'childUid', 'packageName', 'appName',
+          'category', 'date', 'usageMillis', 'launchCount', 'restrictionHits', 'lastUpdated'
+        ]) &&
+        isValidId(data.deviceId) &&
+        data.parentUid is string && data.parentUid.size() >= 1 && data.parentUid.size() <= 128 &&
+        data.childUid is string && data.childUid.size() >= 1 && data.childUid.size() <= 128 &&
+        data.packageName is string && data.packageName.size() >= 1 && data.packageName.size() <= 180 &&
+        data.appName is string && data.appName.size() >= 1 && data.appName.size() <= 120 &&
+        data.category in ['SOCIAL_MEDIA', 'VIDEO_ENTERTAINMENT', 'GAMES', 'EDUCATION', 'BROWSERS', 'COMMUNICATION', 'PRODUCTIVITY', 'SYSTEM', 'OTHER'] &&
+        data.date is string && data.date.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$') &&
+        data.usageMillis is int && data.usageMillis >= 0 && data.usageMillis <= 86400000 &&
+        data.launchCount is int && data.launchCount >= 0 &&
+        data.restrictionHits is int && data.restrictionHits >= 0 &&
+        isValidTimestamp(data.lastUpdated);
+    }
+
+    function isValidControlPolicy(data) {
+      return data.keys().hasAll([
+          'parentUid', 'childUid', 'deviceId', 'packageName', 'appName',
+          'restrictionType', 'dailyLimitMillis', 'weeklyLimitMillis',
+          'allowedDays', 'allowedWindowStartMin', 'allowedWindowEndMin',
+          'blocked', 'alwaysAllowed', 'resetTime', 'bonusTimeMillis',
+          'bonusExpiresAtMillis', 'tempUnlockUntilMillis', 'policyVersion', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'parentUid', 'childUid', 'deviceId', 'packageName', 'appName',
+          'restrictionType', 'dailyLimitMillis', 'weeklyLimitMillis',
+          'allowedDays', 'allowedWindowStartMin', 'allowedWindowEndMin',
+          'blocked', 'alwaysAllowed', 'resetTime', 'bonusTimeMillis',
+          'bonusExpiresAtMillis', 'tempUnlockUntilMillis', 'policyVersion', 'updatedAt'
+        ]) &&
+        data.parentUid is string && data.parentUid.size() >= 1 && data.parentUid.size() <= 128 &&
+        data.childUid is string && data.childUid.size() >= 1 && data.childUid.size() <= 128 &&
+        isValidId(data.deviceId) &&
+        data.packageName is string && data.packageName.size() >= 1 && data.packageName.size() <= 180 &&
+        data.appName is string && data.appName.size() >= 1 && data.appName.size() <= 120 &&
+        data.restrictionType in [
+          'NONE', 'PERMANENT_BLOCK', 'TEMPORARY_REMOTE_LOCK', 'SCHEDULED_LOCK',
+          'DAILY_LIMIT', 'WEEKLY_LIMIT', 'BEDTIME', 'SCHOOL_TIME',
+          'HOMEWORK', 'MANUAL_PARENT_LOCK', 'QUOTA_EXCEEDED'
+        ] &&
+        data.dailyLimitMillis is int && data.dailyLimitMillis >= 0 && data.dailyLimitMillis <= 86400000 &&
+        data.weeklyLimitMillis is int && data.weeklyLimitMillis >= 0 && data.weeklyLimitMillis <= 604800000 &&
+        data.allowedDays is list && data.allowedDays.size() <= 7 && (data.allowedDays.size() == 0 || data.allowedDays[0] is int) &&
+        data.allowedWindowStartMin is int && data.allowedWindowStartMin >= 0 && data.allowedWindowStartMin <= 1439 &&
+        data.allowedWindowEndMin is int && data.allowedWindowEndMin >= 0 && data.allowedWindowEndMin <= 1439 &&
+        data.blocked is bool &&
+        data.alwaysAllowed is bool &&
+        data.resetTime is string && data.resetTime.size() == 5 &&
+        data.bonusTimeMillis is int && data.bonusTimeMillis >= 0 &&
+        data.bonusExpiresAtMillis is int && data.bonusExpiresAtMillis >= 0 &&
+        data.tempUnlockUntilMillis is int && data.tempUnlockUntilMillis >= 0 &&
+        data.policyVersion is int && data.policyVersion >= 1 &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidRemoteCommand(data) {
+      return data.keys().hasAll([
+          'parentUid', 'childUid', 'deviceId', 'commandType', 'packageName',
+          'payload', 'idempotencyKey', 'policyVersion', 'issuedAt',
+          'expiresAtMillis', 'status'
+        ]) &&
+        data.keys().hasOnly([
+          'parentUid', 'childUid', 'deviceId', 'commandType', 'packageName',
+          'payload', 'idempotencyKey', 'policyVersion', 'issuedAt',
+          'expiresAtMillis', 'status', 'acknowledgedAt', 'appliedAt', 'errorMessage'
+        ]) &&
+        data.parentUid is string && data.parentUid.size() >= 1 && data.parentUid.size() <= 128 &&
+        data.childUid is string && data.childUid.size() >= 1 && data.childUid.size() <= 128 &&
+        isValidId(data.deviceId) &&
+        data.commandType in [
+          'LOCK_APP', 'UNLOCK_APP', 'TEMP_UNLOCK_APP', 'LOCK_DEVICE',
+          'UNLOCK_DEVICE', 'GRANT_BONUS_TIME', 'SYNC_POLICY', 'REVOKE_DEVICE'
+        ] &&
+        data.packageName is string && data.packageName.size() <= 180 &&
+        data.payload is string && data.payload.size() <= 2000 &&
+        data.idempotencyKey is string && data.idempotencyKey.size() >= 4 && data.idempotencyKey.size() <= 128 &&
+        data.policyVersion is int && data.policyVersion >= 1 &&
+        isValidTimestamp(data.issuedAt) &&
+        data.expiresAtMillis is int && data.expiresAtMillis > 0 &&
+        data.status in ['PENDING', 'DELIVERED', 'RECEIVED', 'APPLIED', 'FAILED', 'EXPIRED', 'REJECTED'] &&
+        (!('acknowledgedAt' in data) || data.acknowledgedAt == null || isValidTimestamp(data.acknowledgedAt)) &&
+        (!('appliedAt' in data) || data.appliedAt == null || isValidTimestamp(data.appliedAt)) &&
+        (!('errorMessage' in data) || data.errorMessage == null || (data.errorMessage is string && data.errorMessage.size() <= 400));
+    }
+
+    function isValidDeviceActivity(data) {
+      return data.keys().hasAll([
+          'deviceId', 'parentUid', 'childUid', 'activityType',
+          'packageName', 'title', 'metadata', 'timestamp'
+        ]) &&
+        data.keys().hasOnly([
+          'deviceId', 'parentUid', 'childUid', 'activityType',
+          'packageName', 'title', 'metadata', 'timestamp'
+        ]) &&
+        isValidId(data.deviceId) &&
+        data.parentUid is string && data.parentUid.size() >= 1 && data.parentUid.size() <= 128 &&
+        data.childUid is string && data.childUid.size() >= 1 && data.childUid.size() <= 128 &&
+        data.activityType is string && data.activityType.size() >= 1 && data.activityType.size() <= 64 &&
+        data.packageName is string && data.packageName.size() <= 180 &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 140 &&
+        data.metadata is string && data.metadata.size() <= 500 &&
+        isValidTimestamp(data.timestamp);
+    }
+
+    function isValidTimeRequest(data) {
+      return data.keys().hasAll([
+          'deviceId', 'parentUid', 'childUid', 'packageName', 'appName',
+          'requestedMinutes', 'currentUsageMillis', 'reason', 'status',
+          'createdAt', 'approvedMinutes'
+        ]) &&
+        data.keys().hasOnly([
+          'deviceId', 'parentUid', 'childUid', 'packageName', 'appName',
+          'requestedMinutes', 'currentUsageMillis', 'reason', 'status',
+          'createdAt', 'approvedAt', 'approvedMinutes', 'parentNote'
+        ]) &&
+        isValidId(data.deviceId) &&
+        data.parentUid is string && data.parentUid.size() >= 1 && data.parentUid.size() <= 128 &&
+        data.childUid is string && data.childUid.size() >= 1 && data.childUid.size() <= 128 &&
+        data.packageName is string && data.packageName.size() <= 180 &&
+        data.appName is string && data.appName.size() >= 1 && data.appName.size() <= 120 &&
+        data.requestedMinutes is int && data.requestedMinutes >= 1 && data.requestedMinutes <= 480 &&
+        data.currentUsageMillis is int && data.currentUsageMillis >= 0 &&
+        data.reason is string && data.reason.size() <= 300 &&
+        data.status in ['PENDING', 'APPROVED', 'REJECTED'] &&
+        isValidTimestamp(data.createdAt) &&
+        (!('approvedAt' in data) || data.approvedAt == null || isValidTimestamp(data.approvedAt)) &&
+        data.approvedMinutes is int && data.approvedMinutes >= 0 && data.approvedMinutes <= 480 &&
+        (!('parentNote' in data) || data.parentNote == null || (data.parentNote is string && data.parentNote.size() <= 300));
+    }
+
+    function isValidScheduleRule(data) {
+      return data.keys().hasAll([
+          'parentUid', 'childUid', 'deviceId', 'scheduleName', 'selectedDays',
+          'startTimeMinutes', 'endTimeMinutes', 'targetPackages', 'restrictionType',
+          'enabled', 'timeZone', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'parentUid', 'childUid', 'deviceId', 'scheduleName', 'selectedDays',
+          'startTimeMinutes', 'endTimeMinutes', 'targetPackages', 'restrictionType',
+          'enabled', 'timeZone', 'specificDate', 'createdAt', 'updatedAt'
+        ]) &&
+        data.parentUid is string && data.parentUid.size() >= 1 && data.parentUid.size() <= 128 &&
+        data.childUid is string && data.childUid.size() >= 1 && data.childUid.size() <= 128 &&
+        isValidId(data.deviceId) &&
+        data.scheduleName is string && data.scheduleName.size() >= 1 && data.scheduleName.size() <= 80 &&
+        data.selectedDays is list && data.selectedDays.size() <= 7 && (data.selectedDays.size() == 0 || data.selectedDays[0] is int) &&
+        data.startTimeMinutes is int && data.startTimeMinutes >= 0 && data.startTimeMinutes <= 1439 &&
+        data.endTimeMinutes is int && data.endTimeMinutes >= 0 && data.endTimeMinutes <= 1439 &&
+        data.targetPackages is list && data.targetPackages.size() <= 100 && (data.targetPackages.size() == 0 || data.targetPackages[0] is string) &&
+        data.restrictionType in ['BEDTIME', 'SCHOOL_TIME', 'HOMEWORK', 'FAMILY_TIME', 'CUSTOM'] &&
+        data.enabled is bool &&
+        data.timeZone is string && data.timeZone.size() >= 1 && data.timeZone.size() <= 80 &&
+        (!('specificDate' in data) || data.specificDate == null || (data.specificDate is string && data.specificDate.size() <= 16)) &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    // ---------------------------------------------------------
+    // 1. users
+    // ---------------------------------------------------------
+    match /users/{userId} {
+      allow get: if isSignedIn() && isValidId(userId) && request.auth.uid == userId;
+      allow list: if isSignedIn() && resource.data.uid == request.auth.uid;
+
+      allow create: if isSignedIn() &&
+        isValidId(userId) &&
+        request.auth.uid == userId &&
+        incoming().uid == request.auth.uid &&
+        isValidUserAccount(incoming());
+
+      allow update: if isSignedIn() &&
+        isValidId(userId) &&
+        request.auth.uid == userId &&
+        isValidUserAccount(incoming()) &&
+        incoming().uid == existing().uid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'email', 'role', 'updatedAt']);
+
+      allow delete: if isSignedIn() && isValidId(userId) && request.auth.uid == userId;
+    }
+
+    // ---------------------------------------------------------
+    // 2. parent_profiles
+    // ---------------------------------------------------------
+    match /parent_profiles/{parentUid} {
+      allow get: if isSignedIn() && isValidId(parentUid) && request.auth.uid == parentUid;
+      allow list: if isSignedIn() && resource.data.parentUid == request.auth.uid;
+
+      allow create: if isSignedIn() &&
+        isValidId(parentUid) &&
+        request.auth.uid == parentUid &&
+        incoming().parentUid == request.auth.uid &&
+        isValidParentProfile(incoming());
+
+      allow update: if isSignedIn() &&
+        isValidId(parentUid) &&
+        request.auth.uid == parentUid &&
+        isValidParentProfile(incoming()) &&
+        incoming().parentUid == existing().parentUid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'name', 'email', 'profileImage', 'dailyDeviceLimitMinutes',
+          'defaultResetHour', 'bonusTimeEnabled', 'notificationsEnabled',
+          'timezoneId', 'dataRetentionDays', 'updatedAt'
+        ]);
+
+      allow delete: if isSignedIn() && isValidId(parentUid) && request.auth.uid == parentUid;
+    }
+
+    // ---------------------------------------------------------
+    // 3. pairing_sessions (Single-use expiring enrollment tokens)
+    // ---------------------------------------------------------
+    match /pairing_sessions/{code} {
+      // Exact code lookup allowed for signed-in users presenting the 6-char code; listing strictly parent-only
+      allow get: if isSignedIn() && isValidPairingCode(code);
+      allow list: if isSignedIn() && resource.data.parentUid == request.auth.uid;
+
+      allow create: if isSignedIn() &&
+        isValidPairingCode(code) &&
+        incoming().code == code &&
+        incoming().parentUid == request.auth.uid &&
+        incoming().status == 'ACTIVE' &&
+        isValidPairingSession(incoming());
+
+      allow update: if isSignedIn() &&
+        isValidPairingCode(code) &&
+        isValidPairingSession(incoming()) &&
+        incoming().code == existing().code &&
+        incoming().parentUid == existing().parentUid &&
+        incoming().createdAt == existing().createdAt &&
+        existing().status == 'ACTIVE' && (
+          // Action 1: Parent revokes an unused pairing code
+          (existing().parentUid == request.auth.uid &&
+            incoming().status == 'REVOKED' &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])) ||
+          // Action 2: Child claims an active, unexpired pairing code (single-use terminal transition)
+          (incoming().status == 'CLAIMED' &&
+            incoming().claimedByChildUid == request.auth.uid &&
+            incoming().claimedDeviceId is string &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['status', 'claimedByChildUid', 'claimedDeviceId', 'updatedAt']))
+        );
+
+      allow delete: if isSignedIn() && isValidPairingCode(code) && existing().parentUid == request.auth.uid;
+    }
+
+    // ---------------------------------------------------------
+    // 4. child_devices
+    // ---------------------------------------------------------
+    match /child_devices/{deviceId} {
+      allow get: if isSignedIn() && isValidId(deviceId) && isFamilyMember(existing());
+      allow list: if isSignedIn() && isFamilyMember(existing());
+
+      allow create: if isSignedIn() &&
+        isValidId(deviceId) &&
+        incoming().deviceId == deviceId &&
+        incoming().childUid == request.auth.uid &&
+        incoming().enrollmentStatus == 'ACTIVE' &&
+        isValidChildDevice(incoming()) &&
+        exists(/databases/$(database)/documents/pairing_sessions/$(incoming().pairingCode)) &&
+        get(/databases/$(database)/documents/pairing_sessions/$(incoming().pairingCode)).data.parentUid == incoming().parentUid &&
+        get(/databases/$(database)/documents/pairing_sessions/$(incoming().pairingCode)).data.claimedByChildUid == request.auth.uid &&
+        get(/databases/$(database)/documents/pairing_sessions/$(incoming().pairingCode)).data.status == 'CLAIMED';
+
+      allow update: if isSignedIn() &&
+        isValidId(deviceId) &&
+        isValidChildDevice(incoming()) &&
+        incoming().deviceId == existing().deviceId &&
+        incoming().parentUid == existing().parentUid &&
+        incoming().childUid == existing().childUid &&
+        incoming().pairingCode == existing().pairingCode &&
+        incoming().createdAt == existing().createdAt && (
+          // Tier 1: Parent controls enrollment, lock state, limits, PIN, and policy version
+          (existing().parentUid == request.auth.uid &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'childName', 'enrollmentStatus', 'deviceLocked', 'deviceLockReason',
+              'deviceUnlockAtMillis', 'dailyDeviceLimitMinutes',
+              'weekendDeviceLimitMinutes', 'weeklyDeviceLimitMinutes',
+              'resetHour', 'bonusDeviceMinutesToday', 'policyVersion',
+              'parentPinSalt', 'parentPinHash', 'updatedAt'
+            ])) ||
+          // Tier 2: Active Child device updates telemetry and status heartbeats only
+          (existing().childUid == request.auth.uid &&
+            existing().enrollmentStatus == 'ACTIVE' &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'deviceName', 'deviceModel', 'androidVersion', 'appVersion', 'fcmToken',
+              'deviceOwnerMode', 'lastSeenMillis', 'lastSyncMillis',
+              'todayScreenTimeMillis', 'batteryLevel', 'accessibilityEnabled',
+              'usageAccessEnabled', 'updatedAt'
+            ]))
+        );
+
+      allow delete: if isSignedIn() && isValidId(deviceId) && existing().parentUid == request.auth.uid;
+    }
+
+    // ---------------------------------------------------------
+    // 5. app_inventory
+    // ---------------------------------------------------------
+    match /app_inventory/{inventoryId} {
+      allow get: if isSignedIn() && isValidId(inventoryId) && isFamilyMember(existing());
+      allow list: if isSignedIn() && isFamilyMember(existing());
+
+      allow create: if isSignedIn() &&
+        isValidId(inventoryId) &&
+        incoming().childUid == request.auth.uid &&
+        isValidAppInventory(incoming()) &&
+        exists(/databases/$(database)/documents/child_devices/$(incoming().deviceId)) &&
+        get(/databases/$(database)/documents/child_devices/$(incoming().deviceId)).data.childUid == request.auth.uid &&
+        get(/databases/$(database)/documents/child_devices/$(incoming().deviceId)).data.parentUid == incoming().parentUid;
+
+      allow update: if isSignedIn() &&
+        isValidId(inventoryId) &&
+        isValidAppInventory(incoming()) &&
+        existing().childUid == request.auth.uid &&
+        incoming().deviceId == existing().deviceId &&
+        incoming().parentUid == existing().parentUid &&
+        incoming().childUid == existing().childUid &&
+        incoming().packageName == existing().packageName &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'appName', 'category', 'installed', 'systemApp', 'protectedApp',
+          'todayUsageMillis', 'weekUsageMillis', 'launchCountToday', 'lastUpdated'
+        ]);
+
+      allow delete: if isSignedIn() && isValidId(inventoryId) && isFamilyMember(existing());
+    }
+
+    // ---------------------------------------------------------
+    // 6. app_usage_daily
+    // ---------------------------------------------------------
+    match /app_usage_daily/{usageId} {
+      allow get: if isSignedIn() && isValidId(usageId) && isFamilyMember(existing());
+      allow list: if isSignedIn() && isFamilyMember(existing());
+
+      allow create: if isSignedIn() &&
+        isValidId(usageId) &&
+        incoming().childUid == request.auth.uid &&
+        isValidAppUsageDaily(incoming()) &&
+        exists(/databases/$(database)/documents/child_devices/$(incoming().deviceId)) &&
+        get(/databases/$(database)/documents/child_devices/$(incoming().deviceId)).data.childUid == request.auth.uid &&
+        get(/databases/$(database)/documents/child_devices/$(incoming().deviceId)).data.parentUid == incoming().parentUid;
+
+      allow update: if isSignedIn() &&
+        isValidId(usageId) &&
+        isValidAppUsageDaily(incoming()) &&
+        existing().childUid == request.auth.uid &&
+        incoming().deviceId == existing().deviceId &&
+        incoming().parentUid == existing().parentUid &&
+        incoming().childUid == existing().childUid &&
+        incoming().packageName == existing().packageName &&
+        incoming().date == existing().date &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'appName', 'category', 'usageMillis', 'launchCount', 'restrictionHits', 'lastUpdated'
+        ]);
+
+      allow delete: if isSignedIn() && isValidId(usageId) && existing().parentUid == request.auth.uid;
+    }
+
+    // ---------------------------------------------------------
+    // 7. control_policies (Parent-only write; Child read-only)
+    // ---------------------------------------------------------
+    match /control_policies/{policyId} {
+      allow get: if isSignedIn() && isValidId(policyId) && isFamilyMember(existing());
+      allow list: if isSignedIn() && isFamilyMember(existing());
+
+      allow create: if isSignedIn() &&
+        isValidId(policyId) &&
+        incoming().parentUid == request.auth.uid &&
+        isValidControlPolicy(incoming()) &&
+        exists(/databases/$(database)/documents/child_devices/$(incoming().deviceId)) &&
+        get(/databases/$(database)/documents/child_devices/$(incoming().deviceId)).data.parentUid == request.auth.uid &&
+        get(/databases/$(database)/documents/child_devices/$(incoming().deviceId)).data.childUid == incoming().childUid;
+
+      allow update: if isSignedIn() &&
+        isValidId(policyId) &&
+        isValidControlPolicy(incoming()) &&
+        existing().parentUid == request.auth.uid &&
+        incoming().parentUid == existing().parentUid &&
+        incoming().childUid == existing().childUid &&
+        incoming().deviceId == existing().deviceId &&
+        incoming().packageName == existing().packageName &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'appName', 'restrictionType', 'dailyLimitMillis', 'weeklyLimitMillis',
+          'allowedDays', 'allowedWindowStartMin', 'allowedWindowEndMin',
+          'blocked', 'alwaysAllowed', 'resetTime', 'bonusTimeMillis',
+          'bonusExpiresAtMillis', 'tempUnlockUntilMillis', 'policyVersion', 'updatedAt'
+        ]);
+
+      allow delete: if isSignedIn() && isValidId(policyId) && existing().parentUid == request.auth.uid;
+    }
+
+    // ---------------------------------------------------------
+    // 8. remote_commands (Parent creates; Child acknowledges status)
+    // ---------------------------------------------------------
+    match /remote_commands/{commandId} {
+      allow get: if isSignedIn() && isValidId(commandId) && isFamilyMember(existing());
+      allow list: if isSignedIn() && isFamilyMember(existing());
+
+      allow create: if isSignedIn() &&
+        isValidId(commandId) &&
+        incoming().parentUid == request.auth.uid &&
+        incoming().status == 'PENDING' &&
+        isValidRemoteCommand(incoming()) &&
+        exists(/databases/$(database)/documents/child_devices/$(incoming().deviceId)) &&
+        get(/databases/$(database)/documents/child_devices/$(incoming().deviceId)).data.parentUid == request.auth.uid &&
+        get(/databases/$(database)/documents/child_devices/$(incoming().deviceId)).data.childUid == incoming().childUid;
+
+      allow update: if isSignedIn() &&
+        isValidId(commandId) &&
+        isValidRemoteCommand(incoming()) &&
+        incoming().parentUid == existing().parentUid &&
+        incoming().childUid == existing().childUid &&
+        incoming().deviceId == existing().deviceId &&
+        incoming().commandType == existing().commandType &&
+        incoming().packageName == existing().packageName &&
+        incoming().idempotencyKey == existing().idempotencyKey &&
+        incoming().issuedAt == existing().issuedAt &&
+        existing().status in ['PENDING', 'DELIVERED', 'RECEIVED'] && (
+          // Action 1: Child acknowledges/applies/fails/rejects command
+          (existing().childUid == request.auth.uid &&
+            incoming().status in ['DELIVERED', 'RECEIVED', 'APPLIED', 'FAILED', 'EXPIRED', 'REJECTED'] &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['status', 'acknowledgedAt', 'appliedAt', 'errorMessage'])) ||
+          // Action 2: Parent cancels/expires pending command
+          (existing().parentUid == request.auth.uid &&
+            incoming().status == 'EXPIRED' &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['status', 'errorMessage']))
+        );
+
+      allow delete: if isSignedIn() && isValidId(commandId) && existing().parentUid == request.auth.uid;
+    }
+
+    // ---------------------------------------------------------
+    // 9. device_activity (Immutable audit log)
+    // ---------------------------------------------------------
+    match /device_activity/{activityId} {
+      allow get: if isSignedIn() && isValidId(activityId) && isFamilyMember(existing());
+      allow list: if isSignedIn() && isFamilyMember(existing());
+
+      allow create: if isSignedIn() &&
+        isValidId(activityId) &&
+        isFamilyMember(incoming()) &&
+        isValidDeviceActivity(incoming()) &&
+        exists(/databases/$(database)/documents/child_devices/$(incoming().deviceId)) &&
+        get(/databases/$(database)/documents/child_devices/$(incoming().deviceId)).data.parentUid == incoming().parentUid &&
+        get(/databases/$(database)/documents/child_devices/$(incoming().deviceId)).data.childUid == incoming().childUid;
+
+      allow update: if false;
+      allow delete: if isSignedIn() && isValidId(activityId) && existing().parentUid == request.auth.uid;
+    }
+
+    // ---------------------------------------------------------
+    // 10. time_requests (Child requests; Parent approves/rejects)
+    // ---------------------------------------------------------
+    match /time_requests/{requestId} {
+      allow get: if isSignedIn() && isValidId(requestId) && isFamilyMember(existing());
+      allow list: if isSignedIn() && isFamilyMember(existing());
+
+      allow create: if isSignedIn() &&
+        isValidId(requestId) &&
+        incoming().childUid == request.auth.uid &&
+        incoming().status == 'PENDING' &&
+        incoming().approvedMinutes == 0 &&
+        isValidTimeRequest(incoming()) &&
+        exists(/databases/$(database)/documents/child_devices/$(incoming().deviceId)) &&
+        get(/databases/$(database)/documents/child_devices/$(incoming().deviceId)).data.childUid == request.auth.uid &&
+        get(/databases/$(database)/documents/child_devices/$(incoming().deviceId)).data.parentUid == incoming().parentUid;
+
+      allow update: if isSignedIn() &&
+        isValidId(requestId) &&
+        isValidTimeRequest(incoming()) &&
+        existing().parentUid == request.auth.uid &&
+        existing().status == 'PENDING' &&
+        incoming().status in ['APPROVED', 'REJECTED'] &&
+        incoming().deviceId == existing().deviceId &&
+        incoming().parentUid == existing().parentUid &&
+        incoming().childUid == existing().childUid &&
+        incoming().packageName == existing().packageName &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['status', 'approvedAt', 'approvedMinutes', 'parentNote']);
+
+      allow delete: if isSignedIn() && isValidId(requestId) && existing().parentUid == request.auth.uid;
+    }
+
+    // ---------------------------------------------------------
+    // 11. schedules (Parent-only write; Child read-only)
+    // ---------------------------------------------------------
+    match /schedules/{scheduleId} {
+      allow get: if isSignedIn() && isValidId(scheduleId) && isFamilyMember(existing());
+      allow list: if isSignedIn() && isFamilyMember(existing());
+
+      allow create: if isSignedIn() &&
+        isValidId(scheduleId) &&
+        incoming().parentUid == request.auth.uid &&
+        isValidScheduleRule(incoming()) &&
+        exists(/databases/$(database)/documents/child_devices/$(incoming().deviceId)) &&
+        get(/databases/$(database)/documents/child_devices/$(incoming().deviceId)).data.parentUid == request.auth.uid &&
+        get(/databases/$(database)/documents/child_devices/$(incoming().deviceId)).data.childUid == incoming().childUid;
+
+      allow update: if isSignedIn() &&
+        isValidId(scheduleId) &&
+        isValidScheduleRule(incoming()) &&
+        existing().parentUid == request.auth.uid &&
+        incoming().parentUid == existing().parentUid &&
+        incoming().childUid == existing().childUid &&
+        incoming().deviceId == existing().deviceId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'scheduleName', 'selectedDays', 'startTimeMinutes', 'endTimeMinutes',
+          'targetPackages', 'restrictionType', 'enabled', 'timeZone',
+          'specificDate', 'updatedAt'
+        ]);
+
+      allow delete: if isSignedIn() && isValidId(scheduleId) && existing().parentUid == request.auth.uid;
+    }
+  }
+}

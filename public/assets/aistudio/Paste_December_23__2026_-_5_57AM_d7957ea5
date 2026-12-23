@@ -1,0 +1,1585 @@
+PROJECT: KIDGUARD PRO — ADVANCED ANDROID PARENTAL CONTROL & CHILD DEVICE MANAGEMENT PLATFORM
+
+1. ROLE & DEVELOPMENT OBJECTIVE
+
+Act as a Senior Android Engineer, Android Enterprise Specialist, Mobile Security Architect, Firebase Backend Engineer, UI/UX Designer, and QA Engineer.
+
+Build a complete, production-grade Android parental control application named KidGuard Pro.
+
+The application must allow a parent or legal guardian to remotely manage a child's Android device usage, control installed applications, set usage limits, schedule app restrictions, lock individual applications, temporarily lock the child's device, and monitor daily digital activity.
+
+This must be a real, functional Android application, not a UI prototype, demo dashboard, or fake simulation.
+
+All major buttons, controls, schedules, permissions, remote commands, app blocking mechanisms, reports, and device pairing functionality must be implemented.
+
+The system must use legitimate Android APIs, transparent parental supervision, secure device pairing, and clearly disclosed permissions.
+
+Do not build a hidden surveillance application, stealth monitoring tool, or a system that bypasses Android security protections.
+
+---
+
+2. PRODUCT ARCHITECTURE
+
+Create a complete ecosystem consisting of three components.
+
+A. Parent Android Application
+
+Installed on the parent's Android phone.
+
+Responsibilities:
+
+- Manage one or multiple child devices.
+- Pair with a child's device.
+- View installed applications on paired devices.
+- Lock and unlock selected applications remotely.
+- Configure app usage limits.
+- Set daily and weekly schedules.
+- Lock the entire child's device remotely.
+- View daily and weekly screen-time reports.
+- Configure bedtime and study-time restrictions.
+- Manage allowed applications.
+- Approve additional screen time.
+- Receive child device alerts and status updates.
+- Manage device policies and synchronization.
+
+B. Child Android Application
+
+Installed on the child's Android phone.
+
+Responsibilities:
+
+- Perform transparent parental control enforcement.
+- Maintain an installed app inventory.
+- Monitor application usage using authorized Android APIs.
+- Enforce app-specific restrictions locally.
+- Enforce scheduled restrictions.
+- Enforce daily usage limits.
+- Display a restriction screen when an app is blocked.
+- Receive remote parent commands.
+- Synchronize policies and usage reports.
+- Continue enforcing downloaded policies when internet connectivity is unavailable.
+- Provide an emergency and essential-app allowlist.
+- Show a persistent, clear indication that parental control is active.
+- Allow a child to request additional time from the parent.
+
+C. Backend and Cloud Management System
+
+Use Firebase as the primary backend.
+
+Components:
+
+- Firebase Authentication
+- Cloud Firestore
+- Firebase Cloud Messaging
+- Firebase Cloud Functions
+- Firebase App Check
+- Firebase Security Rules
+- Crashlytics
+- Firebase Analytics with privacy-conscious configuration
+
+The backend must coordinate communication between parent and child devices without making cloud connectivity a requirement for locally scheduled restrictions.
+
+---
+
+3. TECHNICAL STACK
+
+Use modern native Android development.
+
+Android
+
+- Kotlin
+- Jetpack Compose
+- Material 3
+- Android SDK
+- Minimum SDK: Android 8.0 (API 26), subject to API-specific compatibility
+- Target the latest stable Android SDK available in the development environment
+- Android Architecture Components
+- MVVM Architecture
+- Clean Architecture
+- Kotlin Coroutines
+- Kotlin Flow
+- StateFlow
+- Room Database
+- DataStore Preferences
+- WorkManager
+- AlarmManager where exact scheduling is permitted and necessary
+- UsageStatsManager
+- AccessibilityService for disclosed app restriction enforcement
+- DevicePolicyManager for supported managed-device capabilities
+- NotificationManager
+- PackageManager
+- Firebase SDK
+
+Use Gradle Kotlin DSL.
+
+Do not use deprecated libraries unless a documented compatibility requirement exists.
+
+---
+
+4. APP BRANDING AND UI DESIGN
+
+Product name:
+
+KidGuard Pro
+
+Tagline:
+
+Smart Parenting. Safe Digital Habits.
+
+Create a modern, premium, clean, professional UI.
+
+Design principles:
+
+- Material 3
+- Premium dashboard appearance
+- Smooth animations
+- Dark and light theme
+- Responsive layouts
+- Rounded cards
+- Modern charts
+- Clean typography
+- Accessible color contrast
+- Proper loading and error states
+- Empty states
+- Offline status indicators
+- Real-time device status
+- Consistent spacing and component design
+
+Suggested colors:
+
+- Primary: Deep Indigo
+- Secondary: Electric Blue
+- Background: White / Dark Navy
+- Success: Green
+- Warning: Amber
+- Restricted: Red
+- Offline: Gray
+
+The app must feel like a premium commercial parental control product.
+
+Do not use placeholder data in the production interface.
+
+If there is no paired child device, show a proper onboarding screen.
+
+If there is no usage history, show an empty state.
+
+---
+
+5. USER ROLES AND AUTHENTICATION
+
+Implement two user roles:
+
+1. Parent / Guardian
+2. Child / Managed Device
+
+Parent Registration
+
+Allow:
+
+- Email registration
+- Secure login
+- Password reset
+- Google Sign-In where supported
+- Parent profile
+- Account verification
+- Secure session management
+
+Child Device Enrollment
+
+The child application must support a secure enrollment process.
+
+The child device must not silently become controlled by an unknown parent.
+
+Required enrollment workflow:
+
+1. Parent signs into the Parent App.
+2. Parent selects Add Child Device.
+3. Backend generates a secure pairing token.
+4. Parent displays a QR code and pairing code.
+5. Child app opens on the child's phone.
+6. Parent or guardian initiates pairing with appropriate device-holder consent.
+7. Child app scans the QR code or enters the pairing code.
+8. Both devices verify the enrollment session.
+9. Child device displays the parent account information and requested control permissions.
+10. Child device grants required permissions through Android system settings and user-approved onboarding.
+11. Backend associates the child device with the authorized parent.
+12. The pairing token becomes invalid after successful enrollment.
+13. Child device downloads the initial parental control policy.
+14. Both devices display successful pairing status.
+
+Pairing security requirements:
+
+- Pairing tokens must expire.
+- Pairing tokens must be single-use.
+- Never hardcode a pairing secret.
+- Never expose Firebase Admin credentials inside an APK.
+- Prevent unauthorized parent-child associations.
+- Allow a parent to revoke a paired device.
+- Log enrollment and policy changes.
+- Require a secure re-enrollment process after device ownership changes.
+
+---
+
+6. PARENT DASHBOARD
+
+Create a premium parent dashboard with the following features.
+
+Dashboard Header
+
+Display:
+
+- Parent profile
+- Greeting
+- Notification icon
+- Settings icon
+- Number of enrolled child devices
+- Overall device status
+
+Child Device Cards
+
+Each child card should show:
+
+- Child profile name
+- Device name
+- Device model
+- Android version
+- Online / Offline status
+- Last synchronization time
+- Today's screen time
+- Number of restricted applications
+- Current restriction status
+- Battery level if available and explicitly authorized
+
+Actions:
+
+- View device
+- Lock device
+- Unlock device
+- View activity
+- Manage apps
+- Edit schedules
+
+Device Overview
+
+Display:
+
+- Total screen time today
+- Total screen time this week
+- Most-used applications
+- Apps currently restricted
+- Next scheduled restriction
+- Active bedtime policy
+- Last received command status
+
+All data must be fetched from actual paired devices and the backend.
+
+---
+
+7. INSTALLED APPLICATION MANAGEMENT
+
+This is one of the core features.
+
+The Parent App must display the child's installed applications.
+
+Application Inventory
+
+On the child device, retrieve the permitted installed-app inventory using Android PackageManager.
+
+Display:
+
+- Application icon
+- Application name
+- Package name where appropriate
+- Application category if available
+- Installed status
+- Usage today
+- Usage this week
+- Configured time limit
+- Current restriction status
+
+Categories:
+
+- Social Media
+- Video & Entertainment
+- Games
+- Education
+- Browsers
+- Communication
+- Productivity
+- System Applications
+- Other Applications
+
+Use package visibility rules correctly.
+
+For Android 11 and newer, implement the appropriate package visibility configuration.
+
+Do not assume every installed app is visible without required declarations.
+
+Use the narrowest appropriate package visibility configuration and comply with Google Play requirements for app inventory access.
+
+App Management Screen
+
+Create an app management screen containing:
+
+- Search bar
+- Category filters
+- App list
+- Sort by usage
+- Sort alphabetically
+- Select app
+- Restriction toggle
+- Daily time limit
+- Allowed time window
+- Weekly schedule
+- Lock now
+- Unlock now
+- Always allow
+- Apply changes
+
+All controls must persist their changes and synchronize to the child's device.
+
+---
+
+8. INDIVIDUAL APP LOCK SYSTEM
+
+Implement a robust application restriction engine.
+
+The parent must be able to restrict any eligible third-party application installed on the child device.
+
+Examples:
+
+- YouTube
+- Facebook
+- Instagram
+- TikTok
+- Snapchat
+- Chrome
+- Games
+- Streaming applications
+- Other installed apps
+
+App Restriction Types
+
+Implement these restriction types:
+
+1. Permanent parental restriction
+2. Temporary remote lock
+3. Scheduled lock
+4. Daily usage limit
+5. Weekly usage limit
+6. Bedtime restriction
+7. School-time restriction
+8. Homework restriction
+9. Manual parent lock
+10. Automatic lock after usage quota
+
+Enforcement Modes
+
+Use two enforcement modes.
+
+MODE A: Standard Consumer Android Mode
+
+Implement a transparent local restriction engine using supported Android APIs.
+
+Use:
+
+- UsageStatsManager for usage data
+- AccessibilityService for disclosed foreground app detection and appropriate restriction enforcement
+- Local policy database
+- Restriction screen
+- Foreground service where necessary and permitted
+- Notification-based status
+- Scheduled local policy evaluation
+
+When the child opens a restricted app:
+
+1. Detect the foreground application using an authorized mechanism.
+2. Check the locally cached restriction policy.
+3. Determine whether the app is currently allowed.
+4. If restricted, display a clear restriction screen or blocking activity using a permitted mechanism.
+5. Show the app name.
+6. Show why access is restricted.
+7. Show the remaining time or next allowed time if applicable.
+8. Provide an option to request additional time.
+9. Ensure the restriction screen does not imitate Android system security UI.
+10. Do not interfere with emergency calling, system settings, accessibility tools, or critical system applications.
+
+The restriction system must not rely exclusively on a permanent overlay that could become unreliable or unsafe.
+
+Do not silently manipulate other apps or disable system protections.
+
+MODE B: Managed Device / Device Owner Mode
+
+Where a device has been legitimately enrolled as a managed device and the application has the required device-owner privileges:
+
+Use DevicePolicyManager APIs such as:
+
+- setPackagesSuspended()
+- setApplicationHidden() where appropriate
+- lockNow() where supported and authorized
+- Lock task configuration for supported dedicated-device use cases
+
+Use native package suspension for supported applications.
+
+Requirements:
+
+- Verify device-owner status before attempting device-owner-only APIs.
+- Check API compatibility.
+- Handle system and protected applications.
+- Handle unsupported package suspension.
+- Report the actual success or failure to the parent.
+- Do not pretend that a normal installed application has device-owner privileges.
+
+Clearly explain the differences between Standard Mode and Managed Device Mode during onboarding.
+
+---
+
+9. REMOTE APP LOCK AND UNLOCK
+
+Implement real-time remote commands.
+
+Parent Workflow
+
+1. Parent opens the child device dashboard.
+2. Parent selects an installed application.
+3. Parent taps Lock Now.
+4. Parent confirms the action.
+5. Backend creates a remote command.
+6. Firebase Cloud Messaging sends a notification to the child device.
+7. Child app receives the command.
+8. Child app validates the command and authorization.
+9. Child app updates the local policy database.
+10. Local restriction engine immediately applies the restriction.
+11. Child app sends an acknowledgment.
+12. Parent dashboard updates the status.
+
+Remote Unlock
+
+The parent must be able to:
+
+- Unlock a specific app
+- Temporarily unlock an app
+- Unlock until a selected time
+- Unlock for a selected duration
+- Permanently remove a restriction
+- Cancel a scheduled restriction
+
+The child's device must acknowledge each successful action.
+
+Command Reliability
+
+Every remote command must include:
+
+- Command ID
+- Parent ID
+- Child device ID
+- Target package name or device scope
+- Command type
+- Issued timestamp
+- Expiry timestamp
+- Policy version
+- Authorization validation
+- Idempotency key
+- Command status
+
+Statuses:
+
+- Pending
+- Delivered
+- Received
+- Applied
+- Failed
+- Expired
+- Rejected
+
+If the device is offline, retain the policy update in the backend and apply it when the device reconnects.
+
+Never report a remote lock as successful before the child device confirms enforcement.
+
+---
+
+10. TIME-BASED APP RESTRICTIONS
+
+Implement a powerful time restriction engine.
+
+The parent must be able to configure:
+
+Daily App Limits
+
+Examples:
+
+- YouTube: 60 minutes per day
+- TikTok: 30 minutes per day
+- Games: 90 minutes per day
+- Facebook: 45 minutes per day
+- Browser: 60 minutes per day
+
+Features:
+
+- Individual app limit
+- Multiple app limits
+- Daily reset
+- Custom reset time
+- Weekly recurring limit
+- Different limits for different days
+- Usage progress indicator
+- Warning notification before limit expires
+- Automatic restriction when limit is reached
+- Parent-approved bonus time
+
+Schedule Configuration
+
+Allow schedules such as:
+
+- Monday to Friday
+- Saturday and Sunday
+- Custom weekdays
+- Specific calendar dates
+- School hours
+- Homework hours
+- Bedtime
+- Morning restriction
+- Family time
+
+Each schedule must support:
+
+- Start time
+- End time
+- Selected days
+- Selected apps
+- Restriction action
+- Optional override
+- Time zone
+- Repeat configuration
+
+Use local device time and a clear time-zone policy.
+
+Schedules must continue to work offline.
+
+Handle:
+
+- Device reboot
+- Time-zone changes
+- Daylight saving changes
+- Clock changes
+- App process termination
+- Schedule overlap
+- Midnight-crossing schedules
+
+Use a reliable local scheduling architecture.
+
+Do not depend on WorkManager alone for exact minute-by-minute enforcement.
+
+Use appropriate AlarmManager scheduling where permitted, with local policy evaluation and reliable recovery logic.
+
+---
+
+11. TOTAL DEVICE SCREEN-TIME CONTROL
+
+Implement a total daily screen-time policy.
+
+Example:
+
+The parent sets a maximum total daily usage of 3 hours.
+
+When the child device reaches the configured usage limit:
+
+- Apply the configured restriction.
+- Display a parental-control restriction screen.
+- Show today's usage.
+- Show the remaining time until the next reset.
+- Keep emergency and essential applications accessible.
+- Allow a parent-approved bonus-time request.
+
+Support:
+
+- Daily total usage limit
+- Weekly total usage limit
+- Custom daily allowance
+- Weekend allowance
+- Holiday allowance
+- Bonus time
+- Reset schedule
+
+For a normal Android application, do not claim that the entire Android operating system is forcibly locked without the necessary privileges.
+
+Provide a clearly labeled consumer restriction mode and a stronger managed-device mode where supported.
+
+---
+
+12. FULL DEVICE REMOTE LOCK
+
+Create a dedicated parent dashboard action:
+
+LOCK CHILD DEVICE NOW
+
+The parent can:
+
+- Lock the child's device immediately
+- Schedule a device restriction
+- Lock at bedtime
+- Lock during homework
+- Unlock the device remotely
+- Set an automatic unlock time
+
+Standard Mode
+
+Implement a supported parental restriction experience.
+
+The child device must:
+
+- Receive the remote lock command.
+- Display a full-screen parental control restriction experience when permitted.
+- Restrict access through the supported enforcement mechanisms.
+- Maintain essential app access.
+- Display the reason and scheduled unlock time.
+
+Do not misrepresent this as a native Android hardware or system lock.
+
+Managed Device Mode
+
+Where device-owner privileges are available:
+
+Implement supported system-level device management, including DevicePolicyManager capabilities.
+
+Provide a stronger device lock or dedicated-device restriction where the Android API supports it.
+
+Document all restrictions and recovery behavior.
+
+---
+
+13. ESSENTIAL APP ALLOWLIST
+
+This is a mandatory safety feature.
+
+Allow parents to select essential apps that must remain accessible.
+
+Default allowed applications should include:
+
+- Emergency calling
+- Phone / Dialer
+- Essential system functions
+- Accessibility services
+- Critical device management components
+
+Optional parent-configured allowlist:
+
+- School apps
+- Educational apps
+- Maps
+- Messaging apps for family communication
+- Medical or emergency applications
+
+The restriction engine must never block critical system components.
+
+If a parent selects a protected system application for restriction, display a warning and prevent unsafe actions.
+
+---
+
+14. CHILD RESTRICTION SCREEN
+
+Create a beautiful, transparent restriction interface.
+
+Example:
+
+KIDGUARD PRO
+
+This app is currently restricted.
+
+Application: YouTube
+
+Reason: Daily usage limit reached.
+
+Today's usage: 60 / 60 minutes
+
+Next available time: Tomorrow at 6:00 AM
+
+Buttons:
+
+- Request More Time
+- View My Usage
+- Contact Parent
+
+The screen must clearly identify itself as a parental control interface.
+
+Never imitate Android system security dialogs.
+
+Never display fake crash screens.
+
+Never pretend that the phone has malfunctioned.
+
+---
+
+15. BONUS TIME AND CHILD REQUEST SYSTEM
+
+Implement a child screen-time request workflow.
+
+Child
+
+The child can request:
+
+- 5 additional minutes
+- 10 additional minutes
+- 15 additional minutes
+- 30 additional minutes
+- Custom duration
+
+Request fields:
+
+- Child device ID
+- App package
+- App name
+- Requested duration
+- Request timestamp
+- Request reason
+- Current usage
+- Request status
+
+Parent
+
+Parent receives a notification.
+
+Parent can:
+
+- Approve request
+- Reject request
+- Approve a custom duration
+- Temporarily unlock the app
+- View request history
+
+After approval:
+
+- Backend records the decision.
+- Child device receives the authorization.
+- Local policy updates immediately.
+- Bonus time is tracked.
+- Bonus time expires automatically.
+
+Do not allow the child to approve their own request.
+
+---
+
+16. USAGE ANALYTICS
+
+Create a detailed usage analytics system.
+
+Daily Report
+
+Display:
+
+- Total screen time
+- App-wise usage
+- Most-used app
+- Number of restriction events
+- Number of app launches if reliably available
+- Usage by category
+- Daily limit status
+- Scheduled restriction time
+- Device synchronization status
+
+Weekly Report
+
+Display:
+
+- Total weekly usage
+- Daily average
+- Usage trend
+- Top 10 applications
+- Category distribution
+- Week-over-week comparison
+- Most-used day
+- Least-used day
+- Daily limit violations or restriction events
+
+Monthly Report
+
+Display:
+
+- Monthly usage
+- Daily averages
+- Weekly comparison
+- Usage category trends
+- App-wise trends
+- Total restricted time
+
+Use modern charts and visualizations.
+
+Do not collect screenshots, private messages, call recordings, keystrokes, or unrelated sensitive information.
+
+Use only the information required for parental control.
+
+---
+
+17. REAL-TIME DEVICE STATUS
+
+Show device status on the Parent Dashboard.
+
+Information:
+
+- Online status
+- Last synchronization
+- Last policy update
+- Android version
+- Device model
+- Child app version
+- Current restriction status
+- Battery percentage where authorized
+- Pending commands
+- Last successful remote action
+
+Implement heartbeats with reasonable intervals.
+
+Avoid excessive background network traffic.
+
+The application must clearly indicate stale or unavailable device data.
+
+---
+
+18. FIREBASE BACKEND ARCHITECTURE
+
+Create the following Firestore collections.
+
+users
+
+Fields:
+
+- uid
+- email
+- displayName
+- role
+- createdAt
+- updatedAt
+
+parent_profiles
+
+Fields:
+
+- parentUid
+- name
+- email
+- profileImage
+- settings
+- createdAt
+
+child_devices
+
+Fields:
+
+- deviceId
+- childUid
+- parentUid
+- deviceName
+- deviceModel
+- androidVersion
+- appVersion
+- fcmToken
+- enrollmentStatus
+- deviceOwnerMode
+- lastSeen
+- lastSync
+- batteryLevel
+- policyVersion
+- createdAt
+
+app_inventory
+
+Fields:
+
+- deviceId
+- packageName
+- appName
+- category
+- installed
+- lastUpdated
+
+app_usage_daily
+
+Fields:
+
+- deviceId
+- packageName
+- date
+- usageMillis
+- lastUpdated
+
+control_policies
+
+Fields:
+
+- policyId
+- parentUid
+- deviceId
+- packageName
+- restrictionType
+- dailyLimitMillis
+- weeklyLimitMillis
+- schedule
+- allowedDays
+- allowedTimeRanges
+- isBlocked
+- isAlwaysAllowed
+- resetTime
+- bonusTimeMillis
+- policyVersion
+- updatedAt
+
+remote_commands
+
+Fields:
+
+- commandId
+- parentUid
+- deviceId
+- commandType
+- packageName
+- payload
+- issuedAt
+- expiresAt
+- status
+- acknowledgedAt
+- appliedAt
+- errorMessage
+
+device_activity
+
+Fields:
+
+- deviceId
+- activityType
+- packageName
+- timestamp
+- metadata
+
+time_requests
+
+Fields:
+
+- requestId
+- deviceId
+- parentUid
+- packageName
+- requestedMinutes
+- reason
+- status
+- createdAt
+- approvedAt
+- approvedMinutes
+
+schedules
+
+Fields:
+
+- scheduleId
+- parentUid
+- deviceId
+- scheduleName
+- selectedDays
+- startTime
+- endTime
+- targetPackages
+- restrictionType
+- enabled
+- timeZone
+- createdAt
+- updatedAt
+
+Implement Firestore Security Rules.
+
+Every parent must only access their own authorized child devices.
+
+A child device must only access its own policies, commands, and enrollment data.
+
+Never allow arbitrary users to query other families' device data.
+
+Use Cloud Functions for sensitive authorization, command creation, enrollment verification, and policy updates where appropriate.
+
+Do not trust client-provided parent IDs without server-side verification.
+
+---
+
+19. FCM REMOTE COMMAND DELIVERY
+
+Implement Firebase Cloud Messaging.
+
+Required behavior:
+
+1. Parent updates a policy.
+2. Backend verifies parent authorization.
+3. Backend saves the new policy.
+4. Backend increments policy version.
+5. Backend sends a notification to the child's device.
+6. Child app receives the notification.
+7. Child app fetches the authoritative policy.
+8. Child app validates the policy.
+9. Child app updates Room.
+10. Restriction engine applies the policy.
+11. Child app sends command acknowledgment.
+12. Parent dashboard receives status update.
+
+Use FCM only as a signaling mechanism.
+
+Do not assume FCM delivery is guaranteed.
+
+The app must recover through periodic synchronization and local policy persistence.
+
+Handle:
+
+- Offline devices
+- Expired commands
+- Duplicate commands
+- Reordered commands
+- Reboot recovery
+- FCM token rotation
+- Network errors
+
+Never rely exclusively on cloud commands for active schedules.
+
+---
+
+20. CHILD DEVICE LOCAL DATABASE
+
+Use Room Database.
+
+Create entities:
+
+- InstalledAppEntity
+- AppUsageEntity
+- AppPolicyEntity
+- ScheduleEntity
+- RemoteCommandEntity
+- DeviceConfigEntity
+- TimeRequestEntity
+- SyncStateEntity
+
+Implement:
+
+- DAO interfaces
+- Repository layer
+- Database migrations
+- Local transactions
+- Policy version tracking
+- Offline-first data handling
+
+All active restriction policies must remain locally available.
+
+If the device loses internet connectivity, local app restrictions and schedules must continue to work.
+
+---
+
+21. ACCESSIBILITY SERVICE IMPLEMENTATION
+
+Implement a clearly disclosed AccessibilityService only if necessary for the selected standard-mode app-blocking architecture.
+
+Requirements:
+
+- User must manually enable the service through Android settings.
+- Explain the service purpose before requesting activation.
+- Display a clear disclosure describing what is monitored and why.
+- Request affirmative user consent.
+- Do not hide the service.
+- Do not mislabel the application as an accessibility tool unless its core purpose genuinely qualifies.
+- Do not use accessibility APIs to bypass system security or manipulate settings without appropriate authorization.
+- Do not collect unrelated screen content.
+- Do not capture passwords or private message content.
+- Restrict monitoring to the functionality needed for app usage enforcement.
+- Maintain a visible parental-control status.
+- Provide a proper recovery and troubleshooting screen if the service is disabled.
+
+Use accessibility events only to identify relevant foreground package activity and enforce disclosed parental restrictions.
+
+Follow current Google Play Accessibility API policies.
+
+If a feature cannot be implemented compliantly, provide a supported alternative and clearly document the limitation.
+
+---
+
+22. DEVICE ADMIN AND DEVICE OWNER SUPPORT
+
+Provide a managed-device enrollment flow for advanced control.
+
+Explain:
+
+- What device-owner enrollment means
+- What restrictions become available
+- What the parent can manage
+- What the child can still access
+- How device management can be removed
+- What setup or reset requirements apply
+
+Do not attempt to secretly grant device-owner status.
+
+Do not silently activate device administration.
+
+Do not bypass Android setup or user consent.
+
+Use the official Android Enterprise device management mechanisms.
+
+Provide a standard consumer mode for devices that are not managed.
+
+---
+
+23. REBOOT AND SERVICE RECOVERY
+
+The child device restriction system must recover correctly after:
+
+- Phone reboot
+- App process termination
+- App update
+- Battery optimization
+- Network disconnection
+- FCM token changes
+- Accessibility service interruption
+- Permission changes
+- Device time changes
+- Android system update
+
+Implement:
+
+- Boot recovery receiver where permitted
+- Local policy reload
+- Schedule restoration
+- Pending command synchronization
+- Service status verification
+- Recovery notifications
+- Error logging
+
+Do not rely on a permanently running invisible service.
+
+Use Android background execution rules correctly.
+
+Provide a user-facing setup checklist for battery optimization and required permissions where applicable.
+
+---
+
+24. SECURITY AND PRIVACY
+
+Security is mandatory.
+
+Implement:
+
+- Firebase Authentication
+- Firestore Security Rules
+- Server-side authorization
+- HTTPS
+- Secure pairing
+- Expiring tokens
+- Device identity validation
+- Encrypted local storage for sensitive data
+- Android Keystore where appropriate
+- Secure FCM command handling
+- Command expiry
+- Policy version validation
+- Rate limiting
+- Audit logs
+- Account recovery
+- Parent authorization checks
+- Device revocation
+
+Never store:
+
+- Firebase Admin credentials in the app
+- Plaintext parent passwords
+- Long-lived pairing secrets
+- Unnecessary child personal data
+
+The app must not secretly collect:
+
+- SMS content
+- Private chat messages
+- Passwords
+- Keystrokes
+- Microphone recordings
+- Camera recordings
+- Call recordings
+- Screenshots of unrelated activity
+
+Location tracking must not be enabled unless it is a separate, explicitly disclosed, legally compliant, parent-authorized feature.
+
+---
+
+25. NOTIFICATIONS
+
+Implement notification categories.
+
+Parent Notifications
+
+- Child device connected
+- Child device offline
+- Daily usage limit reached
+- App restriction activated
+- Child requested additional time
+- Child device policy changed
+- Remote command applied
+- Remote command failed
+- Scheduled restriction started
+
+Child Notifications
+
+- Screen-time warning
+- App usage limit approaching
+- App restriction activated
+- Bedtime approaching
+- Device restriction approaching
+- Parent approved additional time
+
+Use appropriate Android notification channels.
+
+Avoid excessive notifications.
+
+---
+
+26. APP SETTINGS
+
+Parent settings:
+
+- Parent profile
+- Child device management
+- Notification preferences
+- Default app limits
+- Default schedules
+- Time-zone settings
+- Emergency app allowlist
+- Bonus time configuration
+- Data retention settings
+- Account security
+- Device revocation
+- Help and support
+- Privacy policy
+- Terms of service
+
+Child settings:
+
+- Device pairing information
+- Parental control status
+- Local policy status
+- App restriction permissions
+- Accessibility permission status
+- Usage summary
+- Request additional time
+- Support information
+
+Any changes that affect parental restrictions must be authorized by the parent or guardian according to the selected enforcement model.
+
+---
+
+27. PROJECT STRUCTURE
+
+Use a clean, modular Android project.
+
+Suggested structure:
+
+app/
+parent/
+child/
+shared/
+
+core/
+common/
+database/
+network/
+security/
+ui/
+domain/
+
+feature/
+authentication/
+onboarding/
+pairing/
+dashboard/
+device_management/
+app_inventory/
+app_control/
+screen_time/
+schedules/
+remote_commands/
+usage_analytics/
+notifications/
+settings/
+child_restriction/
+time_requests/
+
+data/
+repository/
+firebase/
+room/
+datastore/
+
+services/
+app_monitor/
+restriction_engine/
+accessibility/
+device_policy/
+sync/
+scheduling/
+
+backend/
+firestore_rules/
+cloud_functions/
+fcm/
+security/
+
+Implement separate application flavors or modules for Parent and Child if required.
+
+Keep shared models and domain logic in common modules.
+
+Use proper dependency injection, such as Hilt.
+
+---
+
+28. DEVELOPMENT PHASES
+
+Do not attempt to generate an incomplete project with many disconnected screens.
+
+Build incrementally.
+
+PHASE 1: Project Foundation
+
+- Create Android project
+- Configure Gradle
+- Add Kotlin and Compose
+- Configure Firebase
+- Build shared architecture
+- Create theme and UI components
+- Implement authentication
+
+PHASE 2: Parent Dashboard
+
+- Parent profile
+- Child device list
+- Device enrollment
+- Device dashboard
+- Application inventory interface
+
+PHASE 3: Child Device Setup
+
+- Child app onboarding
+- Pairing
+- Required permission flow
+- Local database
+- Installed app inventory
+- Device status reporting
+
+PHASE 4: Local App Usage Tracking
+
+- UsageStatsManager
+- Daily usage
+- Weekly usage
+- App category statistics
+- Usage report generation
+
+PHASE 5: Local Restriction Engine
+
+- App policy database
+- AccessibilityService where appropriate
+- Foreground app detection
+- Restriction screen
+- Individual app blocking
+- Essential app allowlist
+
+PHASE 6: Time Limits and Schedules
+
+- Daily limits
+- Weekly limits
+- Schedule engine
+- Bedtime
+- School-time restrictions
+- Bonus time
+- Offline enforcement
+
+PHASE 7: Remote Device Control
+
+- FCM integration
+- Remote lock
+- Remote unlock
+- Remote app restriction
+- Policy synchronization
+- Command acknowledgment
+
+PHASE 8: Advanced Managed Device Mode
+
+- Device-owner enrollment
+- DevicePolicyManager integration
+- Package suspension
+- Supported native restrictions
+- Device lock capabilities
+- Managed-device recovery
+
+PHASE 9: Analytics and Notifications
+
+- Usage reports
+- Notification engine
+- Parent alerts
+- Child requests
+- Command history
+
+PHASE 10: Production Readiness
+
+- Security review
+- API compatibility
+- Performance optimization
+- Battery optimization
+- Crash reporting
+- Accessibility review
+- Privacy review
+- Google Play policy review
+- Release build
+- App signing
+
+---
+
+29. TESTING REQUIREMENTS
+
+Create a comprehensive test suite.
+
+Unit Tests
+
+Test:
+
+- Usage limit calculations
+- Schedule evaluation
+- Midnight-crossing schedules
+- Weekly schedule logic
+- Daily reset
+- Bonus time
+- Policy priority
+- Allowlist behavior
+- Command validation
+- Command expiry
+- Policy version handling
+
+Integration Tests
+
+Test:
+
+- Firebase authentication
+- Parent-child pairing
+- Policy synchronization
+- FCM delivery
+- Local database updates
+- Remote command acknowledgment
+- Device revocation
+- Offline synchronization
+
+Device Tests
+
+Test on:
+
+- Android 8
+- Android 10
+- Android 12
+- Android 13
+- Android 14
+- Android 15
+- Android 16 or newer available test versions
+
+Test on:
+
+- Samsung
+- Xiaomi
+- Redmi
+- Realme
+- Oppo
+- Vivo
+- Pixel
+- Other common Android manufacturers
+
+Critical Scenarios
+
+- Child opens a restricted app
+- Parent locks an app remotely
+- Parent unlocks an app remotely
+- Child device goes offline
+- Child device restarts
+- Screen-time limit expires
+- Bedtime schedule starts
+- Parent grants bonus time
+- Child requests more time
+- Accessibility permission is revoked
+- Device owner mode is unavailable
+- A system application is selected for restriction
+- Remote command expires
+- Multiple schedules overlap
+
+Do not mark a feature as complete unless it has been implemented and tested.
+
+---
+
+30. ACCEPTANCE CRITERIA
+
+The project is complete only when the following features actually work.
+
+1. Parent can create an account.
+2. Parent can pair a child device.
+3. Parent can view the child device status.
+4. Parent can view installed eligible apps.
+5. Parent can select an application.
+6. Parent can lock an app remotely.
+7. Child device receives and applies the policy.
+8. Child cannot access the restricted app through the supported restriction mechanism while the policy is active.
+9. Parent can unlock the app remotely.
+10. Child device applies the unlock policy.
+11. Parent can set an app usage limit.
+12. The local usage engine enforces the limit.
+13. Parent can set a schedule.
+14. The local schedule engine enforces it offline.
+15. Parent can set bedtime.
+16. Child device displays a transparent restriction screen.
+17. Parent can approve bonus time.
+18. Parent can lock the device using the supported mode.
+19. Parent can view actual usage statistics.
+20. Child device recovers policies after reboot.
+21. Essential apps remain accessible.
+22. Unauthorized accounts cannot manage a child device.
+23. All important actions are logged.
+24. The system reports actual command results.
+25. The app has no fake controls or simulated remote enforcement.
+
+---
+
+31. AI DEVELOPMENT INSTRUCTIONS
+
+When generating this project:
+
+- First analyze the complete requirements.
+- Create a technical architecture document.
+- Identify Android API restrictions.
+- Identify all required permissions.
+- Identify which features require device-owner enrollment.
+- Identify which features require AccessibilityService.
+- Identify Play Store compliance requirements.
+- Build the project in working phases.
+- Generate complete source code.
+- Generate all required Kotlin classes.
+- Generate all Compose screens.
+- Generate Room entities and DAOs.
+- Generate repositories and ViewModels.
+- Generate Firebase integration.
+- Generate Firestore Security Rules.
+- Generate Cloud Functions.
+- Generate AndroidManifest files.
+- Generate accessibility service configuration.
+- Generate notification configuration.
+- Generate Gradle dependencies.
+- Generate tests.
+- Generate setup documentation.
+- Generate Firebase deployment instructions.
+
+Do not provide pseudocode when actual implementation is requested.
+
+Do not leave TODO placeholders for critical features.
+
+Do not use fake API calls.
+
+Do not hardcode sample child devices into the production dashboard.
+
+Do not claim Android capabilities that are not available to a normal consumer application.
+
+If a feature requires a special permission or device-owner enrollment, implement the correct onboarding flow and explain the limitation.
+
+If the entire project is too large to generate in one pass, complete one module at a time while maintaining the same architecture.
+
+Always ensure the project compiles before moving to the next phase.
+
+Final objective:
+
+Build a reliable, secure, premium Android parental control system that enables parents to manage their children's app usage, screen time, schedules, remote app restrictions, and supported device-level controls from their own Android phone.

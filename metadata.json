@@ -1,0 +1,6 @@
+{
+  "name": "KidGuard Pro",
+  "description": "Smart Parenting. Safe Digital Habits. Production-grade Android parental control and child device management platform with Firebase sync, offline enforcement, schedules, app limits, and usage analytics.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

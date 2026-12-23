@@ -1,0 +1,31 @@
+<resources>
+    <string name="app_name">KidGuard Pro</string>
+    <string name="app_tagline">Smart Parenting. Safe Digital Habits.</string>
+
+    <!-- Accessibility & Device Admin Disclosures -->
+    <string name="accessibility_service_label">KidGuard Pro Parental Supervision</string>
+    <string name="accessibility_service_description">Monitors only the active foreground app package name to enforce parent-approved schedules, daily screen-time limits, and app restrictions. Never reads passwords, messages, or screen content.</string>
+    <string name="device_admin_label">KidGuard Pro Managed Device Policy</string>
+    <string name="device_admin_description">Enables authorized managed-device parental controls including native app suspension and remote device lock when enrolled as a Device Owner.</string>
+
+    <!-- Auth & Roles -->
+    <string name="sign_in_with_google">Sign in with Google</string>
+    <string name="auth_subtitle">Secure family supervision backed by Google Sign-In and encrypted cloud policy sync.</string>
+    <string name="role_parent_title">Parent / Guardian</string>
+    <string name="role_parent_desc">Manage child devices, set app limits &amp; schedules, lock apps remotely, and view usage analytics.</string>
+    <string name="role_child_title">Child / Managed Device</string>
+    <string name="role_child_desc">Pair with a parent account to enforce transparent, offline-resilient screen-time rules and request bonus time.</string>
+
+    <!-- Notifications -->
+    <string name="channel_supervision_name">Active Parental Supervision</string>
+    <string name="channel_supervision_desc">Persistent transparent status showing KidGuard Pro supervision is active on this device.</string>
+    <string name="channel_alerts_name">Parent &amp; Family Alerts</string>
+    <string name="channel_alerts_desc">Screen-time warnings, bonus-time requests, remote command results, and schedule updates.</string>
+
+    <!-- Restriction Screen -->
+    <string name="restriction_header">KIDGUARD PRO</string>
+    <string name="restriction_subtitle">This app is currently restricted by your family plan.</string>
+    <string name="restriction_request_more_time">Request More Time</string>
+    <string name="restriction_view_usage">View My Usage</string>
+    <string name="restriction_contact_parent">Emergency / Call Parent</string>
+</resources>

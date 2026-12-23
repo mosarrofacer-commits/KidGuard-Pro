@@ -1,0 +1,292 @@
+{
+  "entities": {
+    "UserAccount": {
+      "title": "UserAccount",
+      "description": "Authenticated user account record with role assignment",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "description": "Firebase Auth UID matching document ID" },
+        "email": { "type": "string", "description": "Verified account email" },
+        "displayName": { "type": "string", "description": "Display name" },
+        "role": { "type": "string", "enum": ["UNSET", "PARENT", "CHILD"], "description": "Active family role" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp on creation" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp on update" }
+      },
+      "required": ["uid", "email", "displayName", "role", "createdAt", "updatedAt"]
+    },
+    "ParentProfile": {
+      "title": "ParentProfile",
+      "description": "Parent guardian preferences and default family policy settings",
+      "type": "object",
+      "properties": {
+        "parentUid": { "type": "string" },
+        "name": { "type": "string" },
+        "email": { "type": "string" },
+        "profileImage": { "type": "string" },
+        "dailyDeviceLimitMinutes": { "type": "integer" },
+        "defaultResetHour": { "type": "integer" },
+        "bonusTimeEnabled": { "type": "boolean" },
+        "notificationsEnabled": { "type": "boolean" },
+        "timezoneId": { "type": "string" },
+        "dataRetentionDays": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["parentUid", "name", "email", "dailyDeviceLimitMinutes", "defaultResetHour", "bonusTimeEnabled", "notificationsEnabled", "timezoneId", "dataRetentionDays", "createdAt", "updatedAt"]
+    },
+    "PairingSession": {
+      "title": "PairingSession",
+      "description": "Single-use expiring 6-character pairing token for QR and manual enrollment",
+      "type": "object",
+      "properties": {
+        "code": { "type": "string" },
+        "parentUid": { "type": "string" },
+        "parentName": { "type": "string" },
+        "parentEmail": { "type": "string" },
+        "childLabel": { "type": "string" },
+        "pinSalt": { "type": "string" },
+        "pinHash": { "type": "string" },
+        "status": { "type": "string", "enum": ["ACTIVE", "CLAIMED", "REVOKED"] },
+        "expiresAtMillis": { "type": "integer" },
+        "claimedByChildUid": { "type": "string" },
+        "claimedDeviceId": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["code", "parentUid", "parentName", "parentEmail", "childLabel", "pinSalt", "pinHash", "status", "expiresAtMillis", "createdAt", "updatedAt"]
+    },
+    "ChildDevice": {
+      "title": "ChildDevice",
+      "description": "Enrolled child device status, telemetry, and device-level screen-time configuration",
+      "type": "object",
+      "properties": {
+        "deviceId": { "type": "string" },
+        "childUid": { "type": "string" },
+        "parentUid": { "type": "string" },
+        "pairingCode": { "type": "string" },
+        "childName": { "type": "string" },
+        "deviceName": { "type": "string" },
+        "deviceModel": { "type": "string" },
+        "androidVersion": { "type": "string" },
+        "appVersion": { "type": "string" },
+        "fcmToken": { "type": "string" },
+        "enrollmentStatus": { "type": "string", "enum": ["ACTIVE", "REVOKED"] },
+        "deviceOwnerMode": { "type": "boolean" },
+        "deviceLocked": { "type": "boolean" },
+        "deviceLockReason": { "type": "string" },
+        "deviceUnlockAtMillis": { "type": "integer" },
+        "dailyDeviceLimitMinutes": { "type": "integer" },
+        "weekendDeviceLimitMinutes": { "type": "integer" },
+        "weeklyDeviceLimitMinutes": { "type": "integer" },
+        "resetHour": { "type": "integer" },
+        "bonusDeviceMinutesToday": { "type": "integer" },
+        "lastSeenMillis": { "type": "integer" },
+        "lastSyncMillis": { "type": "integer" },
+        "todayScreenTimeMillis": { "type": "integer" },
+        "batteryLevel": { "type": "integer" },
+        "policyVersion": { "type": "integer" },
+        "accessibilityEnabled": { "type": "boolean" },
+        "usageAccessEnabled": { "type": "boolean" },
+        "parentPinSalt": { "type": "string" },
+        "parentPinHash": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["deviceId", "childUid", "parentUid", "pairingCode", "childName", "deviceName", "deviceModel", "androidVersion", "appVersion", "enrollmentStatus", "deviceOwnerMode", "deviceLocked", "dailyDeviceLimitMinutes", "weekendDeviceLimitMinutes", "weeklyDeviceLimitMinutes", "resetHour", "bonusDeviceMinutesToday", "lastSeenMillis", "lastSyncMillis", "todayScreenTimeMillis", "batteryLevel", "policyVersion", "accessibilityEnabled", "usageAccessEnabled", "parentPinSalt", "parentPinHash", "createdAt", "updatedAt"]
+    },
+    "AppInventoryItem": {
+      "title": "AppInventoryItem",
+      "description": "Eligible installed application reported from a paired child device",
+      "type": "object",
+      "properties": {
+        "deviceId": { "type": "string" },
+        "parentUid": { "type": "string" },
+        "childUid": { "type": "string" },
+        "packageName": { "type": "string" },
+        "appName": { "type": "string" },
+        "category": { "type": "string" },
+        "installed": { "type": "boolean" },
+        "systemApp": { "type": "boolean" },
+        "protectedApp": { "type": "boolean" },
+        "todayUsageMillis": { "type": "integer" },
+        "weekUsageMillis": { "type": "integer" },
+        "launchCountToday": { "type": "integer" },
+        "lastUpdated": { "type": "string", "format": "date-time" }
+      },
+      "required": ["deviceId", "parentUid", "childUid", "packageName", "appName", "category", "installed", "systemApp", "protectedApp", "todayUsageMillis", "weekUsageMillis", "launchCountToday", "lastUpdated"]
+    },
+    "AppUsageDaily": {
+      "title": "AppUsageDaily",
+      "description": "Daily usage telemetry bucket per package and date",
+      "type": "object",
+      "properties": {
+        "deviceId": { "type": "string" },
+        "parentUid": { "type": "string" },
+        "childUid": { "type": "string" },
+        "packageName": { "type": "string" },
+        "appName": { "type": "string" },
+        "category": { "type": "string" },
+        "date": { "type": "string" },
+        "usageMillis": { "type": "integer" },
+        "launchCount": { "type": "integer" },
+        "restrictionHits": { "type": "integer" },
+        "lastUpdated": { "type": "string", "format": "date-time" }
+      },
+      "required": ["deviceId", "parentUid", "childUid", "packageName", "appName", "category", "date", "usageMillis", "launchCount", "restrictionHits", "lastUpdated"]
+    },
+    "ControlPolicy": {
+      "title": "ControlPolicy",
+      "description": "Parent-authored per-application restriction and quota policy",
+      "type": "object",
+      "properties": {
+        "parentUid": { "type": "string" },
+        "childUid": { "type": "string" },
+        "deviceId": { "type": "string" },
+        "packageName": { "type": "string" },
+        "appName": { "type": "string" },
+        "restrictionType": { "type": "string" },
+        "dailyLimitMillis": { "type": "integer" },
+        "weeklyLimitMillis": { "type": "integer" },
+        "allowedDays": { "type": "array" },
+        "allowedWindowStartMin": { "type": "integer" },
+        "allowedWindowEndMin": { "type": "integer" },
+        "blocked": { "type": "boolean" },
+        "alwaysAllowed": { "type": "boolean" },
+        "resetTime": { "type": "string" },
+        "bonusTimeMillis": { "type": "integer" },
+        "bonusExpiresAtMillis": { "type": "integer" },
+        "tempUnlockUntilMillis": { "type": "integer" },
+        "policyVersion": { "type": "integer" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["parentUid", "childUid", "deviceId", "packageName", "appName", "restrictionType", "dailyLimitMillis", "weeklyLimitMillis", "allowedDays", "allowedWindowStartMin", "allowedWindowEndMin", "blocked", "alwaysAllowed", "resetTime", "bonusTimeMillis", "bonusExpiresAtMillis", "tempUnlockUntilMillis", "policyVersion", "updatedAt"]
+    },
+    "RemoteCommand": {
+      "title": "RemoteCommand",
+      "description": "Idempotent remote command from parent to child device with lifecycle tracking",
+      "type": "object",
+      "properties": {
+        "parentUid": { "type": "string" },
+        "childUid": { "type": "string" },
+        "deviceId": { "type": "string" },
+        "commandType": { "type": "string" },
+        "packageName": { "type": "string" },
+        "payload": { "type": "string" },
+        "idempotencyKey": { "type": "string" },
+        "policyVersion": { "type": "integer" },
+        "issuedAt": { "type": "string", "format": "date-time" },
+        "expiresAtMillis": { "type": "integer" },
+        "status": { "type": "string", "enum": ["PENDING", "DELIVERED", "RECEIVED", "APPLIED", "FAILED", "EXPIRED", "REJECTED"] },
+        "acknowledgedAt": { "type": "string", "format": "date-time" },
+        "appliedAt": { "type": "string", "format": "date-time" },
+        "errorMessage": { "type": "string" }
+      },
+      "required": ["parentUid", "childUid", "deviceId", "commandType", "packageName", "payload", "idempotencyKey", "policyVersion", "issuedAt", "expiresAtMillis", "status"]
+    },
+    "DeviceActivity": {
+      "title": "DeviceActivity",
+      "description": "Immutable audit log of enrollment, policy updates, restrictions, and remote commands",
+      "type": "object",
+      "properties": {
+        "deviceId": { "type": "string" },
+        "parentUid": { "type": "string" },
+        "childUid": { "type": "string" },
+        "activityType": { "type": "string" },
+        "packageName": { "type": "string" },
+        "title": { "type": "string" },
+        "metadata": { "type": "string" },
+        "timestamp": { "type": "string", "format": "date-time" }
+      },
+      "required": ["deviceId", "parentUid", "childUid", "activityType", "packageName", "title", "metadata", "timestamp"]
+    },
+    "TimeRequest": {
+      "title": "TimeRequest",
+      "description": "Child-initiated bonus screen-time request awaiting parent decision",
+      "type": "object",
+      "properties": {
+        "deviceId": { "type": "string" },
+        "parentUid": { "type": "string" },
+        "childUid": { "type": "string" },
+        "packageName": { "type": "string" },
+        "appName": { "type": "string" },
+        "requestedMinutes": { "type": "integer" },
+        "currentUsageMillis": { "type": "integer" },
+        "reason": { "type": "string" },
+        "status": { "type": "string", "enum": ["PENDING", "APPROVED", "REJECTED"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "approvedAt": { "type": "string", "format": "date-time" },
+        "approvedMinutes": { "type": "integer" },
+        "parentNote": { "type": "string" }
+      },
+      "required": ["deviceId", "parentUid", "childUid", "packageName", "appName", "requestedMinutes", "currentUsageMillis", "reason", "status", "createdAt", "approvedMinutes"]
+    },
+    "ScheduleRule": {
+      "title": "ScheduleRule",
+      "description": "Recurring or one-time offline-enforced restriction schedule",
+      "type": "object",
+      "properties": {
+        "parentUid": { "type": "string" },
+        "childUid": { "type": "string" },
+        "deviceId": { "type": "string" },
+        "scheduleName": { "type": "string" },
+        "selectedDays": { "type": "array" },
+        "startTimeMinutes": { "type": "integer" },
+        "endTimeMinutes": { "type": "integer" },
+        "targetPackages": { "type": "array" },
+        "restrictionType": { "type": "string" },
+        "enabled": { "type": "boolean" },
+        "timeZone": { "type": "string" },
+        "specificDate": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["parentUid", "childUid", "deviceId", "scheduleName", "selectedDays", "startTimeMinutes", "endTimeMinutes", "targetPackages", "restrictionType", "enabled", "timeZone", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserAccount" },
+      "description": "User account identity and active role"
+    },
+    "/parent_profiles/{parentUid}": {
+      "schema": { "$ref": "#/entities/ParentProfile" },
+      "description": "Parent guardian profile and family defaults"
+    },
+    "/pairing_sessions/{code}": {
+      "schema": { "$ref": "#/entities/PairingSession" },
+      "description": "Single-use expiring enrollment codes for child device pairing"
+    },
+    "/child_devices/{deviceId}": {
+      "schema": { "$ref": "#/entities/ChildDevice" },
+      "description": "Paired child device status, telemetry, and device-wide limits"
+    },
+    "/app_inventory/{inventoryId}": {
+      "schema": { "$ref": "#/entities/AppInventoryItem" },
+      "description": "Installed application inventory synced from child devices"
+    },
+    "/app_usage_daily/{usageId}": {
+      "schema": { "$ref": "#/entities/AppUsageDaily" },
+      "description": "Daily per-app screen-time and launch statistics"
+    },
+    "/control_policies/{policyId}": {
+      "schema": { "$ref": "#/entities/ControlPolicy" },
+      "description": "Per-app restrictions, quotas, allowlists, and bonus time"
+    },
+    "/remote_commands/{commandId}": {
+      "schema": { "$ref": "#/entities/RemoteCommand" },
+      "description": "Parent-issued remote commands and child acknowledgments"
+    },
+    "/device_activity/{activityId}": {
+      "schema": { "$ref": "#/entities/DeviceActivity" },
+      "description": "Immutable family supervision audit trail"
+    },
+    "/time_requests/{requestId}": {
+      "schema": { "$ref": "#/entities/TimeRequest" },
+      "description": "Child bonus-time requests and parent approvals"
+    },
+    "/schedules/{scheduleId}": {
+      "schema": { "$ref": "#/entities/ScheduleRule" },
+      "description": "Offline-enforced bedtime, school, homework, and custom schedules"
+    }
+  }
+}
