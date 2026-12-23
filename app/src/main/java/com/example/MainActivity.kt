@@ -30,8 +30,15 @@ import com.example.feature.child.ChildDeviceViewModel
 import com.example.feature.child.ChildFlowScreen
 import com.example.feature.parent.ParentDashboardScreen
 import com.example.feature.parent.ParentDashboardViewModel
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.unit.dp
+import com.example.ui.components.EmptyIllustrationCard
 import com.example.ui.theme.KidGuardProTheme
 import com.google.firebase.Firebase
+import com.google.firebase.FirebaseApp
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.FirebaseUser
 import com.google.firebase.auth.auth
@@ -54,22 +61,40 @@ private fun KidGuardRootApp(app: KidGuardApplication) {
         initialValue = LocalDevicePreferences()
     )
     val context = LocalContext.current
-    val scope = rememberCoroutineScope()
-    val credentialManager = remember(context) { CredentialManager.create(context) }
-
-    var currentUser by remember { mutableStateOf<FirebaseUser?>(Firebase.auth.currentUser) }
-    var isSettingRole by remember { mutableStateOf(false) }
-
-    DisposableEffect(Unit) {
-        val listener = FirebaseAuth.AuthStateListener { auth ->
-            currentUser = auth.currentUser
-        }
-        Firebase.auth.addAuthStateListener(listener)
-        onDispose { Firebase.auth.removeAuthStateListener(listener) }
-    }
+    val firebaseReady = remember(context) { FirebaseApp.getApps(context).isNotEmpty() }
 
     KidGuardProTheme(themePreference = prefs.themePreference) {
         Surface(modifier = Modifier.fillMaxSize()) {
+            if (!firebaseReady) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .safeDrawingPadding()
+                        .padding(24.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    EmptyIllustrationCard(
+                        title = "Firebase Setup Required",
+                        subtitle = "This APK was built without app/google-services.json. Add GOOGLE_SERVICES_JSON in your GitHub Actions repository secrets (and optionally DEBUG_KEYSTORE_BASE64) and re-run the workflow to enable Google Sign-In and family sync."
+                    )
+                }
+                return@Surface
+            }
+
+            val scope = rememberCoroutineScope()
+            val credentialManager = remember(context) { CredentialManager.create(context) }
+
+            var currentUser by remember { mutableStateOf<FirebaseUser?>(Firebase.auth.currentUser) }
+            var isSettingRole by remember { mutableStateOf(false) }
+
+            DisposableEffect(Unit) {
+                val listener = FirebaseAuth.AuthStateListener { auth ->
+                    currentUser = auth.currentUser
+                }
+                Firebase.auth.addAuthStateListener(listener)
+                onDispose { Firebase.auth.removeAuthStateListener(listener) }
+            }
+
             val user = currentUser
             if (user == null) {
                 AuthScreen(
